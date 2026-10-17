@@ -20,22 +20,22 @@ test('dos pares abren un canal de datos y se hablan', async () => {
   a.onicecandidate = (ev) => { if (ev.candidate) b.addIceCandidate(ev.candidate) }
   b.onicecandidate = (ev) => { if (ev.candidate) a.addIceCandidate(ev.candidate) }
 
-  const recibido = new Promise((ok, mal) => {
-    const t = setTimeout(() => mal(new Error('no llegó nada en 25 s')), 25000)
+  const received = new Promise((ok, fail) => {
+    const t = setTimeout(() => fail(new Error('nothing arrived in 25 s')), 25000)
     b.ondatachannel = (ev) => { ev.channel.onmessage = (m) => { clearTimeout(t); ok(String(m.data)) } }
   })
 
   const dc = a.createDataChannel('dotrino')
-  const abierto = new Promise((ok) => { dc.onopen = () => ok() })
+  const opened = new Promise((ok) => { dc.onopen = () => ok() })
 
   await a.setLocalDescription(await a.createOffer())
   await b.setRemoteDescription(a.localDescription)
   await b.setLocalDescription(await b.createAnswer())
   await a.setRemoteDescription(b.localDescription)
 
-  await abierto
+  await opened
   dc.send('hola')
-  assert.equal(await recibido, 'hola')
+  assert.equal(await received, 'hola')
   a.close(); b.close()
 })
 
@@ -47,11 +47,11 @@ test('dos pares abren un canal de datos y se hablan', async () => {
 test('no vuelve a entrar la pila de medios', async () => {
   const fs = await import('node:fs')
   const { fileURLToPath } = await import('node:url')
-  const raiz = fileURLToPath(new URL('..', import.meta.url))
+  const root = fileURLToPath(new URL('..', import.meta.url))
   for (const d of ['lib/rtp', 'lib/nonstandard']) {
-    assert.equal(fs.existsSync(raiz + d), false, d + ' volvió: la poda hay que rehacerla')
+    assert.equal(fs.existsSync(root + d), false, d + ' volvió: la poda hay que rehacerla')
   }
-  const pkg = JSON.parse(fs.readFileSync(raiz + 'package.json', 'utf8'))
+  const pkg = JSON.parse(fs.readFileSync(root + 'package.json', 'utf8'))
   for (const d of ['mediabunny', 'buffer']) {
     assert.equal(d in (pkg.dependencies || {}), false, d + ' volvió a las dependencias')
   }
